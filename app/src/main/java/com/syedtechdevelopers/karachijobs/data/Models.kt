@@ -21,7 +21,11 @@ data class Job(
     @SerialName("contact_email") val contactEmail: String? = null,
     val status: String = "active",
     @SerialName("report_count") val reportCount: Int = 0,
+    @SerialName("expires_at") val expiresAt: String? = null,
 ) {
+    val isExpired: Boolean
+        get() = expiresAt?.let { runCatching { java.time.OffsetDateTime.parse(it).isBefore(java.time.OffsetDateTime.now()) }.getOrNull() } ?: false
+
     /** Posted by a company inside the app (apply in-app), not fetched from a job site. */
     val isCompanyPost: Boolean get() = companyId != null
 }

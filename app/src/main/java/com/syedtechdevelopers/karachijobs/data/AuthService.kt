@@ -89,6 +89,7 @@ object AuthService {
         val msg = e.message ?: ""
         val m = msg.lowercase()
         return when {
+            "job_limit" in m -> "You can have at most ${Repository.MAX_ACTIVE_JOBS} active jobs. Delete an old job to post a new one."
             "invalid login credentials" in m -> "Email or password is wrong."
             "email not confirmed" in m -> "Please confirm your email first. Check your inbox (and spam folder)."
             "already registered" in m || "already been registered" in m -> "This email already has an account. Please log in."

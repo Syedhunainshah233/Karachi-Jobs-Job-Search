@@ -21,6 +21,9 @@ object Repository {
     const val PAGE_SIZE = 20
     const val TYPE_DIRECT = "Direct"
 
+    /** A company can have this many active (not expired, not rejected) jobs at a time. */
+    const val MAX_ACTIVE_JOBS = 3
+
     // ---------- Jobs ----------
 
     suspend fun jobs(query: String, type: String?, page: Int): List<Job> {

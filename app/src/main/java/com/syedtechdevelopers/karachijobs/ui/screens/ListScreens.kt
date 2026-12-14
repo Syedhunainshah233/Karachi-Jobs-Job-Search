@@ -187,14 +187,36 @@ fun MyJobsScreen(onOpenJob: (Long) -> Unit, onPost: () -> Unit, onEdit: (Long) -
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf<Job?>(null) }
     var version by remember { mutableIntStateOf(0) }
+    var active by remember { mutableStateOf<Int?>(null) }
+    val max = Repository.MAX_ACTIVE_JOBS
     Column(Modifier.fillMaxSize().background(KJ.Bg)) {
-        ScreenTitle("My job posts", "Jobs go live right away.")
-        Box(Modifier.padding(horizontal = KJ.screen, vertical = KJ.s12)) {
-            PrimaryButton("Post a new job", onClick = onPost, icon = Icons.Outlined.Add, modifier = Modifier.fillMaxWidth())
+        ScreenTitle("My job posts", "Jobs go live right away. Up to $max active jobs at a time.")
+        Column(Modifier.padding(horizontal = KJ.screen, vertical = KJ.s12)) {
+            val full = (active ?: 0) >= max
+            PrimaryButton(
+                if (full) "Limit reached ($max/$max)" else "Post a new job",
+                onClick = onPost,
+                enabled = !full,
+                icon = Icons.Outlined.Add,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            active?.let { n ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (n >= max) "You have $n of $max active jobs. Delete an old job to post a new one."
+                    else "$n of $max active jobs used",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (n >= max) KJ.Amber else KJ.Text2,
+                )
+            }
         }
         LoadList(
             key = version,
-            load = { Repository.myPostedJobs() },
+            load = {
+                Repository.myPostedJobs().also { list ->
+                    active = list.count { it.status != "rejected" && !it.isExpired }
+                }
+            },
             empty = { EmptyState(Icons.Outlined.PostAdd, "No jobs posted yet", "Post your first job. It's free and goes live right away.") },
         ) { list, _ ->
             items(list, key = { it.id }) { job ->
