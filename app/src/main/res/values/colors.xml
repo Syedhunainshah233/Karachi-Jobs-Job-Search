@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#FFFFFFFF</color>
+    <color name="navy">#FF0B2A63</color>
+    <color name="brand">#FF1667E8</color>
+    <color name="bg">#FFF6F7F9</color>
+    <color name="text">#FF141A26</color>
+    <color name="text2">#FF5A6476</color>
+    <color name="line">#FFE4E7EC</color>
+    <color name="ad_badge">#FFF2B705</color>
+</resources>
