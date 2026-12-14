@@ -1,0 +1,32 @@
+name: Fetch Jooble jobs
+
+# Jooble blocks Supabase's servers, so this runs here and writes to Supabase.
+# Secrets needed (repo Settings > Secrets and variables > Actions):
+#   JOOBLE_API_KEY, SUPABASE_SECRET_KEY
+on:
+  schedule:
+    - cron: "10 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["scripts/jooble-fetch.mjs", ".github/workflows/jooble.yml"]
+
+concurrency:
+  group: jooble
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch and store
+        env:
+          JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_URL: https://gjmdgnqcqkytdjetbndm.supabase.co
+        run: node scripts/jooble-fetch.mjs

@@ -1,7 +1,7 @@
 -- Karachi Jobs : schedules
 -- Run AFTER the fetch-jobs Edge Function is deployed.
--- Jooble: every 6 hours (about 32 of 100 daily requests).
--- JSearch: once a day, 2 requests (about 60 of 200 monthly requests).
+-- Jooble runs from GitHub Actions (.github/workflows/jooble.yml) because Jooble blocks Supabase servers.
+-- JSearch: once a day, 5 requests (about 150 of 200 monthly requests).
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net with schema extensions;

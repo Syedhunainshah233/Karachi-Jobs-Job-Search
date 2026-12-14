@@ -39,8 +39,21 @@ const JOOBLE_QUERIES = [
   { keywords: "teacher admin office", page: 1 },
 ];
 
-// JSearch: 200 requests/month. 2 per day = ~60/month.
-const JSEARCH_QUERIES = ["jobs in Karachi, Pakistan", "remote jobs Karachi Pakistan"];
+// Rotates through these, 5 per day (~150 of 200 monthly requests)
+const JSEARCH_ALL = [
+  "jobs in Karachi, Pakistan",
+  "sales jobs in Karachi",
+  "software developer jobs in Karachi",
+  "accountant jobs in Karachi",
+  "customer service jobs in Karachi",
+  "marketing jobs in Karachi",
+  "admin office jobs in Karachi",
+  "teacher jobs in Karachi",
+  "engineer jobs in Karachi",
+  "remote jobs Pakistan",
+];
+const day = Math.floor(Date.now() / 86400000);
+const JSEARCH_QUERIES = Array.from({ length: 5 }, (_, i) => JSEARCH_ALL[(day * 5 + i) % JSEARCH_ALL.length]);
 
 type JobRow = {
   title: string;
@@ -145,7 +158,7 @@ async function fetchJSearch(key: string): Promise<JobRow[]> {
     const url = new URL("https://api.openwebninja.com/jsearch/search-v2");
     url.searchParams.set("query", query);
     url.searchParams.set("country", "pk");
-    url.searchParams.set("date_posted", "3days");
+    url.searchParams.set("date_posted", "week");
     const res = await fetch(url, { headers: { "x-api-key": key } });
     if (!res.ok) {
       const body = await res.text();
@@ -161,6 +174,7 @@ async function fetchJSearch(key: string): Promise<JobRow[]> {
     for (const j of list) {
       const city = String(j.job_city ?? j.job_location ?? "");
       if (city && !/karachi/i.test(city) && !j.job_is_remote) continue;
+      if (!city && !/karachi/i.test(String(j.job_description ?? "")) && !j.job_is_remote) continue;
       const title = clean(j.job_title, 200);
       if (!title || !j.job_id) continue;
       const company = clean(j.employer_name, 200);
