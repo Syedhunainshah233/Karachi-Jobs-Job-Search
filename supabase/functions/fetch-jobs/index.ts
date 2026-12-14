@@ -94,20 +94,27 @@ const normType = (s: unknown): string | null => {
   return null;
 };
 
+// Short log of what each API call returned, saved in fetch_runs.note
+let trace: string[] = [];
+
 async function fetchJooble(key: string): Promise<JobRow[]> {
   const rows: JobRow[] = [];
   for (const q of JOOBLE_QUERIES) {
-    const res = await fetch(`https://jooble.org/api/${key}`, {
+    const res = await fetch(`https://pk.jooble.org/api/${key}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ keywords: q.keywords, location: "Karachi", page: String(q.page) }),
     });
     if (!res.ok) {
-      console.error("jooble", res.status, await res.text());
+      const body = await res.text();
+      console.error("jooble", res.status, body);
+      trace.push(`jooble ${res.status} ${body.slice(0, 60)}`);
       continue;
     }
     const data = await res.json();
-    for (const j of data.jobs ?? []) {
+    const list = Array.isArray(data?.jobs) ? data.jobs : [];
+    trace.push(`jooble ok ${list.length}/${data?.totalCount ?? "?"}`);
+    for (const j of list) {
       const loc = String(j.location ?? "");
       if (loc && !/karachi/i.test(loc)) continue;
       const title = clean(j.title, 200);
@@ -141,11 +148,17 @@ async function fetchJSearch(key: string): Promise<JobRow[]> {
     url.searchParams.set("date_posted", "3days");
     const res = await fetch(url, { headers: { "x-api-key": key } });
     if (!res.ok) {
-      console.error("jsearch", res.status, await res.text());
+      const body = await res.text();
+      console.error("jsearch", res.status, body);
+      trace.push(`jsearch ${res.status} ${body.slice(0, 60)}`);
       continue;
     }
     const data = await res.json();
-    for (const j of data.data ?? []) {
+    // search-v2 may return data as a list or as { jobs: [...] }
+    const d = data?.data;
+    const list = Array.isArray(d) ? d : Array.isArray(d?.jobs) ? d.jobs : Array.isArray(data?.jobs) ? data.jobs : [];
+    trace.push(`jsearch ok ${list.length}`);
+    for (const j of list) {
       const city = String(j.job_city ?? j.job_location ?? "");
       if (city && !/karachi/i.test(city) && !j.job_is_remote) continue;
       const title = clean(j.job_title, 200);
@@ -201,8 +214,12 @@ Deno.serve(async (req) => {
     return Response.json({ error: "source must be jooble or jsearch" }, { status: 400 });
   }
 
-  const { data: last } = await supabase.from("fetch_runs").select("last_run").eq("source", source)
-    .maybeSingle();
+  trace = [];
+  const { data: last, error: lastError } = await supabase.from("fetch_runs").select("last_run")
+    .eq("source", source).maybeSingle();
+  if (lastError) {
+    return Response.json({ error: `database: ${lastError.message}` }, { status: 500 });
+  }
   if (last && Date.now() - new Date(last.last_run).getTime() < MIN_GAP_HOURS[source] * 3600_000) {
     return Response.json({ skipped: true, reason: "ran recently" });
   }
@@ -214,9 +231,10 @@ Deno.serve(async (req) => {
     const rows = source === "jooble" ? await fetchJooble(key) : await fetchJSearch(key);
     const inserted = await store(rows);
     await supabase.from("fetch_runs").upsert({
-      source, last_run: new Date().toISOString(), inserted, note: `fetched ${rows.length}`,
+      source, last_run: new Date().toISOString(), inserted,
+      note: `fetched ${rows.length}; ${trace.join(" | ")}`.slice(0, 500),
     });
-    return Response.json({ source, fetched: rows.length, inserted });
+    return Response.json({ source, fetched: rows.length, inserted, trace });
   } catch (e) {
     console.error(e);
     await supabase.from("fetch_runs").upsert({
