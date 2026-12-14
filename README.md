@@ -2,6 +2,10 @@
 
 Job search app for Karachi, Pakistan.
 
+- `app/`: Android app (Kotlin + Jetpack Compose), package `com.syedtechdevelopers.karachijobs`
+- `supabase/`: database migrations and the `fetch-jobs` Edge Function (Jooble + JSearch)
+- Setup steps: [SETUP.md](SETUP.md)
+
 ## Website
 
 The `docs/` folder is the public website, served by GitHub Pages:
