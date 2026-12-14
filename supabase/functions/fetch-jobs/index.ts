@@ -8,11 +8,21 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const supabase = createClient(
-  Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-  { auth: { persistSession: false } },
-);
+// Server key: the legacy service role key, or the first of the new secret keys.
+function serverKey(): string {
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) return legacy;
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    const first = Object.values(keys)[0];
+    if (typeof first === "string") return first;
+  } catch (_) { /* ignore */ }
+  throw new Error("No server key available");
+}
+
+const supabase = createClient(Deno.env.get("SUPABASE_URL")!, serverKey(), {
+  auth: { persistSession: false },
+});
 
 // Minimum gap between runs, so a stranger calling the URL can't burn the quota.
 const MIN_GAP_HOURS: Record<string, number> = { jooble: 5, jsearch: 20 };
