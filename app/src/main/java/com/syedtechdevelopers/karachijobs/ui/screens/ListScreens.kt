@@ -94,7 +94,7 @@ fun <T> LoadList(
             .onFailure { error = AuthService.friendly(it) }
         refreshing = false
     }
-    val reload = { refreshing = true; tick++ }
+    val reload: () -> Unit = { refreshing = true; tick++ }
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = reload, modifier = Modifier.fillMaxSize()) {
         val list = items
         when {

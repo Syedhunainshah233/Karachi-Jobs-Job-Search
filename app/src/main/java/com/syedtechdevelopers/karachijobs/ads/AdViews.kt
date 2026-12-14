@@ -34,7 +34,7 @@ fun BannerAd(modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth().background(KJ.Surface), contentAlignment = Alignment.Center) {
         val context = LocalContext.current
         val widthDp = maxWidth.value.toInt()
-        val size = remember(widthDp) { AdSize.getCurrentOrientationAnchoredAdaptiveBannerSize(context, widthDp) }
+        val size = remember(widthDp) { AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp) }
         AndroidView(
             modifier = Modifier.fillMaxWidth().height(size.height.dp),
             factory = { ctx ->
