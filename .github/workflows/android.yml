@@ -1,0 +1,34 @@
+name: Android build
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths-ignore: ["docs/**", "supabase/**", "**.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "supabase/**", "**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build test APK (release, test ads)
+        run: ./gradlew --no-configuration-cache assembleRelease assembleDebug
+      - name: APK sizes
+        run: ls -la app/build/outputs/apk/*/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karachi-jobs-test-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 14

@@ -1,0 +1,217 @@
+// Karachi Jobs : fetch-jobs Edge Function
+// Pulls Karachi jobs from Jooble and JSearch (OpenWeb Ninja) into public.jobs.
+// Called by pg_cron. The app never calls job APIs directly.
+//
+// Secrets (Supabase Dashboard > Edge Functions > Secrets):
+//   JOOBLE_API_KEY, JSEARCH_API_KEY
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
+
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const supabase = createClient(
+  Deno.env.get("SUPABASE_URL")!,
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  { auth: { persistSession: false } },
+);
+
+// Minimum gap between runs, so a stranger calling the URL can't burn the quota.
+const MIN_GAP_HOURS: Record<string, number> = { jooble: 5, jsearch: 20 };
+
+// Jooble: 100 requests/day. 8 per run x 4 runs = 32/day.
+const JOOBLE_QUERIES = [
+  { keywords: "", page: 1 },
+  { keywords: "", page: 2 },
+  { keywords: "", page: 3 },
+  { keywords: "sales marketing", page: 1 },
+  { keywords: "software developer IT", page: 1 },
+  { keywords: "accountant finance", page: 1 },
+  { keywords: "customer service call center", page: 1 },
+  { keywords: "teacher admin office", page: 1 },
+];
+
+// JSearch: 200 requests/month. 2 per day = ~60/month.
+const JSEARCH_QUERIES = ["jobs in Karachi, Pakistan", "remote jobs Karachi Pakistan"];
+
+type JobRow = {
+  title: string;
+  company: string | null;
+  city: string;
+  description: string | null;
+  source: string;
+  apply_link: string | null;
+  external_id: string;
+  posted_at: string;
+  salary: string | null;
+  job_type: string | null;
+  company_logo: string | null;
+  dedupe_key: string;
+};
+
+const clean = (s: unknown, max = 6000): string | null => {
+  if (typeof s !== "string") return null;
+  const t = s
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n\s*\n\s*\n+/g, "\n\n")
+    .trim();
+  return t ? t.slice(0, max) : null;
+};
+
+const dedupeKey = (title: string, company: string | null) =>
+  `${title}|${company ?? ""}`.toLowerCase().replace(/[^a-z0-9|]/g, "");
+
+const validDate = (s: unknown): string => {
+  const d = typeof s === "string" ? new Date(s) : null;
+  return d && !isNaN(d.getTime()) && d.getTime() <= Date.now() + 86400000
+    ? d.toISOString()
+    : new Date().toISOString();
+};
+
+const normType = (s: unknown): string | null => {
+  if (typeof s !== "string" || !s) return null;
+  const t = s.toLowerCase();
+  if (t.includes("full")) return "Full-time";
+  if (t.includes("part")) return "Part-time";
+  if (t.includes("intern")) return "Internship";
+  if (t.includes("contract") || t.includes("temporary")) return "Contract";
+  return null;
+};
+
+async function fetchJooble(key: string): Promise<JobRow[]> {
+  const rows: JobRow[] = [];
+  for (const q of JOOBLE_QUERIES) {
+    const res = await fetch(`https://jooble.org/api/${key}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ keywords: q.keywords, location: "Karachi", page: String(q.page) }),
+    });
+    if (!res.ok) {
+      console.error("jooble", res.status, await res.text());
+      continue;
+    }
+    const data = await res.json();
+    for (const j of data.jobs ?? []) {
+      const loc = String(j.location ?? "");
+      if (loc && !/karachi/i.test(loc)) continue;
+      const title = clean(j.title, 200);
+      if (!title || !j.id) continue;
+      const company = clean(j.company, 200);
+      rows.push({
+        title,
+        company,
+        city: "Karachi",
+        description: clean(j.snippet),
+        source: "Jooble",
+        apply_link: typeof j.link === "string" ? j.link : null,
+        external_id: `jooble:${j.id}`,
+        posted_at: validDate(j.updated),
+        salary: clean(j.salary, 100),
+        job_type: normType(j.type),
+        company_logo: null,
+        dedupe_key: dedupeKey(title, company),
+      });
+    }
+  }
+  return rows;
+}
+
+async function fetchJSearch(key: string): Promise<JobRow[]> {
+  const rows: JobRow[] = [];
+  for (const query of JSEARCH_QUERIES) {
+    const url = new URL("https://api.openwebninja.com/jsearch/search-v2");
+    url.searchParams.set("query", query);
+    url.searchParams.set("country", "pk");
+    url.searchParams.set("date_posted", "3days");
+    const res = await fetch(url, { headers: { "x-api-key": key } });
+    if (!res.ok) {
+      console.error("jsearch", res.status, await res.text());
+      continue;
+    }
+    const data = await res.json();
+    for (const j of data.data ?? []) {
+      const city = String(j.job_city ?? j.job_location ?? "");
+      if (city && !/karachi/i.test(city) && !j.job_is_remote) continue;
+      const title = clean(j.job_title, 200);
+      if (!title || !j.job_id) continue;
+      const company = clean(j.employer_name, 200);
+      rows.push({
+        title,
+        company,
+        city: "Karachi",
+        description: clean(j.job_description),
+        source: j.job_publisher ? `${clean(j.job_publisher, 60)}` : "JSearch",
+        apply_link: typeof j.job_apply_link === "string" ? j.job_apply_link : null,
+        external_id: `jsearch:${j.job_id}`,
+        posted_at: validDate(j.job_posted_at_datetime_utc),
+        salary: clean(j.job_salary_string, 100),
+        job_type: normType(j.job_employment_type) ?? (j.job_is_remote ? "Remote" : null),
+        company_logo: typeof j.employer_logo === "string" ? j.employer_logo : null,
+        dedupe_key: dedupeKey(title, company),
+      });
+    }
+  }
+  return rows;
+}
+
+async function store(rows: JobRow[]): Promise<number> {
+  // Dedupe inside the batch
+  const seen = new Set<string>();
+  rows = rows.filter((r) => !seen.has(r.dedupe_key) && seen.add(r.dedupe_key));
+  if (!rows.length) return 0;
+
+  // Dedupe against what's already stored (same title + company from any source)
+  const existing = new Set<string>();
+  for (let i = 0; i < rows.length; i += 100) {
+    const keys = rows.slice(i, i + 100).map((r) => r.dedupe_key);
+    const { data, error } = await supabase.from("jobs").select("dedupe_key").in("dedupe_key", keys);
+    if (error) throw error;
+    data?.forEach((d) => existing.add(d.dedupe_key));
+  }
+  const fresh = rows.filter((r) => !existing.has(r.dedupe_key));
+  if (!fresh.length) return 0;
+
+  const { data, error } = await supabase
+    .from("jobs")
+    .upsert(fresh, { onConflict: "external_id", ignoreDuplicates: true })
+    .select("id");
+  if (error) throw error;
+  return data?.length ?? 0;
+}
+
+Deno.serve(async (req) => {
+  const source = new URL(req.url).searchParams.get("source") ?? "";
+  if (!(source in MIN_GAP_HOURS)) {
+    return Response.json({ error: "source must be jooble or jsearch" }, { status: 400 });
+  }
+
+  const { data: last } = await supabase.from("fetch_runs").select("last_run").eq("source", source)
+    .maybeSingle();
+  if (last && Date.now() - new Date(last.last_run).getTime() < MIN_GAP_HOURS[source] * 3600_000) {
+    return Response.json({ skipped: true, reason: "ran recently" });
+  }
+  await supabase.from("fetch_runs").upsert({ source, last_run: new Date().toISOString() });
+
+  try {
+    const key = Deno.env.get(source === "jooble" ? "JOOBLE_API_KEY" : "JSEARCH_API_KEY");
+    if (!key) throw new Error(`Missing secret for ${source}`);
+    const rows = source === "jooble" ? await fetchJooble(key) : await fetchJSearch(key);
+    const inserted = await store(rows);
+    await supabase.from("fetch_runs").upsert({
+      source, last_run: new Date().toISOString(), inserted, note: `fetched ${rows.length}`,
+    });
+    return Response.json({ source, fetched: rows.length, inserted });
+  } catch (e) {
+    console.error(e);
+    await supabase.from("fetch_runs").upsert({
+      source, last_run: new Date().toISOString(), inserted: 0, note: String(e).slice(0, 300),
+    });
+    return Response.json({ error: String(e) }, { status: 500 });
+  }
+});

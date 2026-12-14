@@ -1,0 +1,6 @@
+# Only used by the Supabase CLI.
+project_id = "gjmdgnqcqkytdjetbndm"
+
+[functions.fetch-jobs]
+# Called by pg_cron without a user token. The function itself limits how often it runs.
+verify_jwt = false

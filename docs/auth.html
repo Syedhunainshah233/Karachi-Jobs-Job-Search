@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Karachi Jobs : Account</title>
+<style>
+  :root { --navy:#0B2A63; --brand:#1667E8; --text:#141A26; --text2:#5A6476; --line:#E4E7EC; --bg:#F6F7F9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 420px; margin: 48px auto; padding: 32px 24px; background:#fff; border:1px solid var(--line); border-radius:16px; }
+  h1 { font-size: 22px; margin: 0 0 8px; color: var(--navy); }
+  p { color: var(--text2); line-height: 1.5; margin: 0 0 16px; }
+  label { display:block; font-size:14px; font-weight:600; margin: 12px 0 6px; }
+  input { width:100%; padding:14px; font-size:16px; border:1px solid var(--line); border-radius:12px; }
+  input:focus { outline: 2px solid var(--brand); border-color: transparent; }
+  button { width:100%; margin-top:20px; padding:14px; font-size:16px; font-weight:600; color:#fff; background:var(--brand); border:0; border-radius:12px; cursor:pointer; }
+  button:active { transform: scale(.98); }
+  button:disabled { opacity:.5; }
+  .msg { margin-top: 12px; font-size: 14px; }
+  .err { color:#C62828; } .ok { color:#12805C; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="loading"><h1>One moment...</h1></section>
+
+  <section id="confirmed" class="hidden">
+    <h1>Email confirmed</h1>
+    <p>Your Karachi Jobs account is active. Open the app and log in with your email and password.</p>
+  </section>
+
+  <section id="reset" class="hidden">
+    <h1>Set a new password</h1>
+    <p>Choose a new password for your Karachi Jobs account.</p>
+    <form id="resetForm">
+      <label for="pw">New password</label>
+      <input id="pw" type="password" minlength="6" required autocomplete="new-password">
+      <label for="pw2">Repeat password</label>
+      <input id="pw2" type="password" minlength="6" required autocomplete="new-password">
+      <button id="saveBtn" type="submit">Save password</button>
+      <div id="resetMsg" class="msg"></div>
+    </form>
+  </section>
+
+  <section id="failed" class="hidden">
+    <h1>Link expired</h1>
+    <p id="failText">This link is no longer valid. Open the app and request a new one.</p>
+  </section>
+</main>
+
+<script type="module">
+  import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+  // Publishable key: safe in public pages, data is protected by Row Level Security.
+  const SUPABASE_URL = "https://gjmdgnqcqkytdjetbndm.supabase.co";
+  const SUPABASE_KEY = "PASTE_PUBLISHABLE_KEY_HERE";
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const show = (id) => {
+    for (const s of document.querySelectorAll("main > section")) s.classList.add("hidden");
+    document.getElementById(id).classList.remove("hidden");
+  };
+
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const query = new URLSearchParams(location.search);
+  const type = hash.get("type") || query.get("type");
+  const errorDesc = hash.get("error_description") || query.get("error_description");
+
+  if (errorDesc) {
+    document.getElementById("failText").textContent = errorDesc + ". Open the app and try again.";
+    show("failed");
+  } else {
+    // supabase-js reads the tokens from the URL by itself
+    let recovery = type === "recovery";
+    supabase.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") { recovery = true; show("reset"); } });
+    const code = query.get("code");
+    if (code) { try { await supabase.auth.exchangeCodeForSession(code); } catch (e) {} }
+    setTimeout(async () => {
+      const { data } = await supabase.auth.getSession();
+      if (recovery && data.session) show("reset");
+      else if (recovery) show("failed");
+      else show("confirmed");
+    }, 600);
+  }
+
+  document.getElementById("resetForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("resetMsg");
+    const pw = document.getElementById("pw").value, pw2 = document.getElementById("pw2").value;
+    if (pw !== pw2) { msg.className = "msg err"; msg.textContent = "Passwords don't match."; return; }
+    const btn = document.getElementById("saveBtn"); btn.disabled = true;
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    btn.disabled = false;
+    if (error) { msg.className = "msg err"; msg.textContent = error.message; }
+    else {
+      msg.className = "msg ok"; msg.textContent = "Password saved. Open the app and log in with your new password.";
+      await supabase.auth.signOut();
+    }
+  });
+</script>
+</body>
+</html>
