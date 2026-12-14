@@ -29,9 +29,9 @@ const MIN_GAP_HOURS: Record<string, number> = { jooble: 5, jsearch: 20 };
 
 // Jooble: 100 requests/day. 8 per run x 4 runs = 32/day.
 const JOOBLE_QUERIES = [
-  { keywords: "", page: 1 },
-  { keywords: "", page: 2 },
-  { keywords: "", page: 3 },
+  { keywords: "jobs", page: 1 },
+  { keywords: "jobs", page: 2 },
+  { keywords: "jobs", page: 3 },
   { keywords: "sales marketing", page: 1 },
   { keywords: "software developer IT", page: 1 },
   { keywords: "accountant finance", page: 1 },
@@ -100,10 +100,10 @@ let trace: string[] = [];
 async function fetchJooble(key: string): Promise<JobRow[]> {
   const rows: JobRow[] = [];
   for (const q of JOOBLE_QUERIES) {
-    const res = await fetch(`https://pk.jooble.org/api/${key}`, {
+    const res = await fetch(`https://jooble.org/api/${key}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ keywords: q.keywords, location: "Karachi", page: String(q.page) }),
+      body: JSON.stringify({ keywords: q.keywords, location: "Karachi, Pakistan", page: String(q.page) }),
     });
     if (!res.ok) {
       const body = await res.text();
@@ -228,6 +228,7 @@ Deno.serve(async (req) => {
   try {
     const key = Deno.env.get(source === "jooble" ? "JOOBLE_API_KEY" : "JSEARCH_API_KEY");
     if (!key) throw new Error(`Missing secret for ${source}`);
+    trace = [];
     const rows = source === "jooble" ? await fetchJooble(key) : await fetchJSearch(key);
     const inserted = await store(rows);
     await supabase.from("fetch_runs").upsert({
