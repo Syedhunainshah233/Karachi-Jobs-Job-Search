@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://syedhunainshah233.github.io/Karachi-Jobs-Job-Search/sitemap.xml
