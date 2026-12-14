@@ -12,6 +12,9 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,3 +35,13 @@ jobs:
           name: karachi-jobs-test-apk
           path: app/build/outputs/apk/release/app-release.apk
           retention-days: 14
+      - name: Publish test APK (pre-release, easy phone download)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk karachi-jobs-test.apk
+          gh release delete test-build --yes --cleanup-tag || true
+          gh release create test-build karachi-jobs-test.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Test build (test ads only)" \
+            --notes "Latest test APK from ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). Google test ads only. Not for the Play Store."
