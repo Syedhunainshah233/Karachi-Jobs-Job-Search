@@ -29,4 +29,4 @@ jobs:
           JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           SUPABASE_URL: https://gjmdgnqcqkytdjetbndm.supabase.co
-        run: node scripts/jooble-probe.mjs && node scripts/jooble-fetch.mjs
+        run: node scripts/jooble-fetch.mjs
