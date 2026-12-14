@@ -374,3 +374,11 @@ language sql security definer set search_path = '' as $$
       or (status = 'rejected' and posted_at < now() - interval '7 days');
 $$;
 revoke execute on function public.cleanup_old_jobs() from public, anon, authenticated;
+
+------------------------------------------------------------
+-- 9. Server (service_role) access. New tables get no grants automatically in this project.
+------------------------------------------------------------
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
