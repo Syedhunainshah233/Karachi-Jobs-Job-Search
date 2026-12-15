@@ -1,9 +1,9 @@
 // Karachi Jobs : fetch-jobs Edge Function
-// Pulls Karachi jobs from Jooble and JSearch (OpenWeb Ninja) into public.jobs.
+// Pulls Karachi jobs from Jooble, JSearch (OpenWeb Ninja) and SkillzDunya into public.jobs.
 // Called by pg_cron. The app never calls job APIs directly.
 //
 // Secrets (Supabase Dashboard > Edge Functions > Secrets):
-//   JOOBLE_API_KEY, JSEARCH_API_KEY
+//   JOOBLE_API_KEY, JSEARCH_API_KEY, SKILLZDUNYA_API_KEY
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -25,7 +25,12 @@ const supabase = createClient(Deno.env.get("SUPABASE_URL")!, serverKey(), {
 });
 
 // Minimum gap between runs, so a stranger calling the URL can't burn the quota.
-const MIN_GAP_HOURS: Record<string, number> = { jooble: 5, jsearch: 20 };
+const MIN_GAP_HOURS: Record<string, number> = { jooble: 5, jsearch: 20, skillzdunya: 10 };
+const SECRET: Record<string, string> = {
+  jooble: "JOOBLE_API_KEY",
+  jsearch: "JSEARCH_API_KEY",
+  skillzdunya: "SKILLZDUNYA_API_KEY",
+};
 
 // Jooble: 100 requests/day. 8 per run x 4 runs = 32/day.
 const JOOBLE_QUERIES = [
@@ -68,6 +73,8 @@ type JobRow = {
   job_type: string | null;
   company_logo: string | null;
   dedupe_key: string;
+  experience?: string | null;
+  expires_at?: string | null;
 };
 
 const clean = (s: unknown, max = 6000): string | null => {
@@ -197,7 +204,73 @@ async function fetchJSearch(key: string): Promise<JobRow[]> {
   return rows;
 }
 
+// SkillzDunya: free, 60 requests/minute. Up to 5 pages of 100 open Karachi jobs per run.
+// Their licence: each job must link to its source_url (the SkillzDunya job page),
+// so apply_link is that page and the app shows "Source: SkillzDunya" as a link.
+async function fetchSkillzDunya(key: string): Promise<JobRow[]> {
+  const rows: JobRow[] = [];
+  for (let page = 1; page <= 5; page++) {
+    const url = new URL("https://skillzdunya.com/api/v1/jobs");
+    url.searchParams.set("city", "karachi");
+    url.searchParams.set("status", "open");
+    url.searchParams.set("sort", "newest");
+    url.searchParams.set("per_page", "100");
+    url.searchParams.set("page", String(page));
+    const res = await fetch(url, { headers: { "X-Api-Key": key, Accept: "application/json" } });
+    if (!res.ok) {
+      const body = await res.text();
+      console.error("skillzdunya", res.status, body);
+      trace.push(`skillzdunya ${res.status} ${body.slice(0, 60)}`);
+      break;
+    }
+    const data = await res.json();
+    const list = Array.isArray(data?.data) ? data.data : [];
+    trace.push(`skillzdunya p${page} ${list.length}/${data?.meta?.total ?? "?"}`);
+    for (const j of list) {
+      if (j.is_expired) continue;
+      const title = clean(j.title, 200);
+      const link = typeof j.source_url === "string" ? j.source_url : typeof j.url === "string" ? j.url : null;
+      if (!title || !link || j.id == null) continue;
+      const org = j.organization;
+      const company = clean(typeof org === "string" ? org : org?.title ?? org?.name, 200);
+      const text = (v: unknown) => (Array.isArray(v) ? v.map((x) => (typeof x === "string" ? x : x?.title ?? x?.name)).filter(Boolean).join(", ") : clean(v, 300));
+      const parts = [
+        j.total_vacancies ? `Vacancies: ${j.total_vacancies}` : null,
+        text(j.education_required) ? `Education: ${text(j.education_required)}` : null,
+        text(j.qualifications) ? `Qualifications: ${text(j.qualifications)}` : null,
+        text(j.experience_required) ? `Experience: ${text(j.experience_required)}` : null,
+        text(j.age_limit) ? `Age limit: ${text(j.age_limit)}` : null,
+        text(j.gender) ? `Gender: ${text(j.gender)}` : null,
+        j.deadline ? `Last date to apply: ${String(j.deadline).slice(0, 10)}` : null,
+        j.is_government ? "Government job." : null,
+        "Full details and the original advertisement are on SkillzDunya.",
+      ].filter(Boolean);
+      const deadline = typeof j.deadline === "string" ? new Date(`${j.deadline.slice(0, 10)}T23:59:59+05:00`) : null;
+      rows.push({
+        title,
+        company,
+        city: "Karachi",
+        description: parts.join("\n"),
+        source: "SkillzDunya",
+        apply_link: link,
+        external_id: `skillzdunya:${j.id}`,
+        posted_at: validDate(j.published_at),
+        salary: clean(j.salary_range, 100),
+        job_type: j.is_government ? "Government" : null,
+        company_logo: null,
+        dedupe_key: dedupeKey(title, company),
+        experience: clean(j.experience_required, 60),
+        expires_at: deadline && !isNaN(deadline.getTime()) ? deadline.toISOString() : null,
+      });
+    }
+    if (!data?.links?.next || list.length < 100) break;
+  }
+  return rows;
+}
+
 async function store(rows: JobRow[]): Promise<number> {
+  // Every row carries the same columns, so the bulk insert never mixes shapes
+  rows = rows.map((r) => ({ experience: null, expires_at: null, ...r }));
   // Dedupe inside the batch
   const seen = new Set<string>();
   rows = rows.filter((r) => !seen.has(r.dedupe_key) && seen.add(r.dedupe_key));
@@ -225,7 +298,7 @@ async function store(rows: JobRow[]): Promise<number> {
 Deno.serve(async (req) => {
   const source = new URL(req.url).searchParams.get("source") ?? "";
   if (!(source in MIN_GAP_HOURS)) {
-    return Response.json({ error: "source must be jooble or jsearch" }, { status: 400 });
+    return Response.json({ error: "source must be jooble, jsearch or skillzdunya" }, { status: 400 });
   }
 
   trace = [];
@@ -240,10 +313,12 @@ Deno.serve(async (req) => {
   await supabase.from("fetch_runs").upsert({ source, last_run: new Date().toISOString() });
 
   try {
-    const key = Deno.env.get(source === "jooble" ? "JOOBLE_API_KEY" : "JSEARCH_API_KEY");
+    const key = Deno.env.get(SECRET[source]);
     if (!key) throw new Error(`Missing secret for ${source}`);
     trace = [];
-    const rows = source === "jooble" ? await fetchJooble(key) : await fetchJSearch(key);
+    const rows = source === "jooble" ? await fetchJooble(key)
+      : source === "jsearch" ? await fetchJSearch(key)
+      : await fetchSkillzDunya(key);
     const inserted = await store(rows);
     await supabase.from("fetch_runs").upsert({
       source, last_run: new Date().toISOString(), inserted,

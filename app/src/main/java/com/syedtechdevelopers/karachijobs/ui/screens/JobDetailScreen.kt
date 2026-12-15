@@ -3,6 +3,7 @@ package com.syedtechdevelopers.karachijobs.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -236,6 +238,19 @@ fun JobDetailScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = KJ.Text3,
                         )
+                        j.applyLink?.let { link ->
+                            Spacer(Modifier.height(KJ.s8))
+                            Text(
+                                "Source: ${j.source ?: "original job page"}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = KJ.Brand,
+                                textDecoration = TextDecoration.Underline,
+                                modifier = Modifier.clickable {
+                                    Ads.skipNextAppOpen = true
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+                                },
+                            )
+                        }
                     }
                     Spacer(Modifier.height(KJ.s16))
                     SafetyNote()
