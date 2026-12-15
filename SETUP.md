@@ -11,7 +11,7 @@ Every push builds a test APK in GitHub Actions (Actions tab > latest run > Artif
 ## 2. Job fetcher (Supabase > Edge Functions)
 1. Deploy a new function named `fetch-jobs` with the code from `supabase/functions/fetch-jobs/index.ts`.
 2. In the function's settings turn **Verify JWT** OFF (pg_cron calls it without a user; the function limits itself to one run per 5 h / 20 h).
-3. Edge Functions > Secrets: add `JOOBLE_API_KEY` and `JSEARCH_API_KEY`.
+3. Edge Functions > Secrets: add `JOOBLE_API_KEY`, `JSEARCH_API_KEY` and `SKILLZDUNYA_API_KEY` (free key from skillzdunya.com/api-access; each SkillzDunya job must link to its source_url).
 4. (Schedules are already in `setup_all.sql`.)
 5. Test once: SQL Editor > `select net.http_post(url := 'https://gjmdgnqcqkytdjetbndm.supabase.co/functions/v1/fetch-jobs?source=jooble');`
    then `select * from fetch_runs;` and `select count(*) from jobs;`

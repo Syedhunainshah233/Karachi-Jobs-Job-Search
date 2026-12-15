@@ -74,7 +74,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-val FILTERS = listOf("All", Repository.TYPE_DIRECT, "Full-time", "Part-time", "Remote", "Internship", "Contract")
+val FILTERS = listOf("All", Repository.TYPE_DIRECT, "Government", "Full-time", "Part-time", "Remote", "Internship", "Contract")
 
 data class FeedState(
     val query: String = "",
