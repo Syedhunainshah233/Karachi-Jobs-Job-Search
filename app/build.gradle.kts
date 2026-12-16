@@ -32,6 +32,16 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Private Play upload key, only present in the Play build workflow (GitHub secrets).
+        val uploadStore = System.getenv("KJ_UPLOAD_STORE")
+        if (!uploadStore.isNullOrBlank()) {
+            create("upload") {
+                storeFile = file(uploadStore)
+                storePassword = System.getenv("KJ_UPLOAD_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("KJ_UPLOAD_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -39,7 +49,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
 
