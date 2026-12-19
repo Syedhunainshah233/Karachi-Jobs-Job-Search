@@ -113,22 +113,20 @@ const post=`<div class="scr">${SB}<div class="bar"><div style="font-weight:800;f
 <div style="color:#5A6476;font-weight:600;margin-bottom:8px">Description</div><div style="background:#fff;border:2px solid #E4E7EC;border-radius:14px;padding:16px;height:120px;color:#141A26;line-height:1.4">Design social media posts and brand material. Portfolio required.</div></div>
 <div style="position:absolute;left:24px;right:24px;bottom:30px"><div class="btn">Publish job</div></div></div>`;
 
+const G=(n,side,h,off)=>`<img class="girl" src="girl${n}.png" style="position:absolute;bottom:0;${side}:${off}px;height:${h}px;filter:drop-shadow(0 30px 40px rgba(5,20,60,.35))">`;
+const PH=(x,inner)=>`<div class="phone" style="left:${x}px">${inner}</div>`;
 const slides={
- s1:`<div class="slide">${confetti(26,7)}<div class="head"><span class="kick">KARACHI JOBS</span><h1>New Karachi jobs every day</h1><div class="sub">Private and government jobs, all in one app</div></div>
-  <div class="phone">${home}</div>
-  <div class="person" style="left:-70px;top:1500px">${person({skin:'#D9A07E',hair:'#2a1a12',style:'hijab',top:'#12805C',pose:'cheer',w:400}).replace('fill="#2a1a12"','fill="#2a1a12"')}</div>
-  <div class="badge" style="right:40px;top:1560px"><div class="dot">✓</div><div>Hired!<small>Junior Accountant</small></div></div></div>`,
+ s1:`<div class="slide">${confetti(22,7)}<div class="head"><span class="kick">KARACHI JOBS</span><h1>New Karachi jobs every day</h1><div class="sub">Private and government jobs, all in one app</div></div>
+  ${PH(470,home)}${G(1,'left',1180,-150)}
+  <div class="badge" style="left:40px;top:1180px"><div class="dot">✓</div><div>Hired!<small>Junior Accountant</small></div></div></div>`,
  s2:`<div class="slide light"><div class="head"><span class="kick">APPLY FAST</span><h1>Apply in one tap</h1><div class="sub">Upload your CV once and apply to any job</div></div>
-  <div class="phone">${detail}</div>
-  <div class="person" style="right:-60px;top:1520px">${person({skin:'#B9805C',hair:'#1d1410',style:'short',top:'#1667E8',pose:'phone',w:380,beard:true})}</div>
-  <div class="badge" style="left:40px;top:1600px"><div class="dot" style="background:#1667E8">✈</div><div>Application sent<small>Junior Accountant</small></div></div></div>`,
- s3:`<div class="slide">${confetti(30,3)}<div class="head"><span class="kick">GET HIRED</span><h1>Track every application</h1><div class="sub">See where you applied and get hired faster</div></div>
-  <div class="phone">${applied}</div>
-  <div class="person" style="right:-80px;top:1500px">${person({skin:'#C68E6B',hair:'#24160f',style:'curly',top:'#FFC83D',pose:'cheer',w:400,glasses:true})}</div>
-  <div class="badge" style="left:40px;top:1580px"><div class="dot">🎉</div><div>Offer received!<small>Teacher · North Nazimabad</small></div></div></div>`,
+  ${PH(40,detail)}${G(2,'right',1160,-110)}
+  <div class="badge" style="right:40px;top:1220px"><div class="dot" style="background:#1667E8">✈</div><div>Application sent<small>Junior Accountant</small></div></div></div>`,
+ s3:`<div class="slide">${confetti(26,3)}<div class="head"><span class="kick">GET HIRED</span><h1>Track every application</h1><div class="sub">See where you applied and get hired faster</div></div>
+  ${PH(470,applied)}${G(3,'left',1240,-40)}
+  <div class="badge" style="left:40px;top:1160px"><div class="dot">🎉</div><div>Offer received!<small>Teacher · North Nazimabad</small></div></div></div>`,
  s4:`<div class="slide light"><div class="head"><span class="kick">FOR COMPANIES</span><h1>Hire in Karachi, fast</h1><div class="sub">Post a job in minutes and get applications</div></div>
-  <div class="phone">${post}</div>
-  <div class="person" style="left:-70px;top:1520px">${person({skin:'#E0AC88',hair:'#3b2416',style:'long',top:'#0B2A63',pose:'phone',w:380})}</div>
-  <div class="badge" style="right:40px;top:1600px"><div class="dot" style="background:#1667E8">👥</div><div>12 applicants<small>Graphic Designer</small></div></div></div>`};
+  ${PH(40,post)}${G(4,'right',1120,-40)}
+  <div class="badge" style="right:40px;top:1240px"><div class="dot" style="background:#1667E8">👥</div><div>12 applicants<small>Graphic Designer</small></div></div></div>`};
 const k=location.hash.slice(1)||'s1';document.getElementById('root').innerHTML=slides[k];
 </script></body></html>
