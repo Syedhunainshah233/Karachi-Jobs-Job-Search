@@ -1,0 +1,53 @@
+name: Play Store bundle
+
+# Builds the signed AAB for Google Play with the private upload key
+# (secrets UPLOAD_KEYSTORE_B64 and UPLOAD_KEYSTORE_PASSWORD) and publishes it
+# to the "play-build" pre-release. Run it from the Actions tab, or on every push to main.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "supabase/**", "**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: play-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Restore upload key
+        env:
+          KEY_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEY_B64" ]; then echo "UPLOAD_KEYSTORE_B64 secret is missing"; exit 1; fi
+          echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - name: Build signed AAB
+        env:
+          KJ_UPLOAD_STORE: ${{ runner.temp }}/upload.jks
+          KJ_UPLOAD_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-configuration-cache bundleRelease
+      - name: Publish AAB (pre-release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -m1 'versionName' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+          cp app/build/outputs/bundle/release/app-release.aab "karachi-jobs-$VERSION.aab"
+          gh release delete play-build --yes --cleanup-tag || true
+          gh release create play-build "karachi-jobs-$VERSION.aab" --prerelease --target "$GITHUB_SHA" \
+            --title "Play Store bundle $VERSION" \
+            --notes "Signed AAB for Google Play Console (upload key). Version $VERSION from ${GITHUB_SHA::7}."
+      - name: Remove key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"

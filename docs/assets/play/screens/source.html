@@ -1,0 +1,132 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,sans-serif;width:1080px;height:1920px;overflow:hidden}
+.slide{width:1080px;height:1920px;position:relative;overflow:hidden;background:linear-gradient(170deg,#0B2A63 0%,#1667E8 62%,#4E8EF7 100%)}
+.slide.light{background:linear-gradient(170deg,#E8F0FE 0%,#FFFFFF 55%,#E3F5EE 100%)}
+.head{position:absolute;top:110px;left:80px;right:80px;color:#fff}
+.light .head{color:#0B2A63}
+.kick{display:inline-block;font-weight:700;font-size:30px;letter-spacing:.5px;background:rgba(255,255,255,.16);padding:12px 26px;border-radius:40px;margin-bottom:30px}
+.light .kick{background:#1667E8;color:#fff}
+h1{font-family:'Inter Display',Inter;font-weight:800;font-size:92px;line-height:1.04;letter-spacing:-2px}
+.sub{font-size:38px;margin-top:22px;opacity:.88;line-height:1.3}
+.phone{position:absolute;left:250px;top:560px;width:580px;height:1220px;background:#0d1420;border-radius:70px;padding:18px;box-shadow:0 40px 90px rgba(5,20,60,.45)}
+.scr{width:100%;height:100%;background:#F6F7F9;border-radius:54px;overflow:hidden;position:relative;font-size:22px;color:#141A26}
+.sb{height:50px;display:flex;justify-content:space-between;align-items:center;padding:0 36px;font-weight:600;font-size:20px}
+.bar{background:#fff;padding:16px 26px 20px;border-bottom:1px solid #E4E7EC}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:28px;color:#0B2A63}
+.brand img{width:44px;height:44px;border-radius:12px}
+.search{margin-top:16px;border:2px solid #E4E7EC;border-radius:16px;padding:16px 18px;color:#8A93A3;font-size:21px;display:flex;gap:10px;align-items:center}
+.chips{display:flex;gap:10px;padding:16px 22px;flex-wrap:nowrap;overflow:hidden}
+.chip{border:2px solid #E4E7EC;background:#fff;border-radius:30px;padding:9px 18px;font-size:19px;white-space:nowrap;font-weight:600;color:#5A6476}
+.chip.on{background:#1667E8;border-color:#1667E8;color:#fff}
+.card{background:#fff;margin:0 18px 14px;border-radius:20px;padding:20px 22px;border:1px solid #E4E7EC;position:relative}
+.card .t{font-weight:700;font-size:24px;color:#141A26;margin-right:40px}
+.card .c{color:#5A6476;font-size:19px;margin-top:6px}
+.tags{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tag{background:#F0F2F5;border-radius:8px;padding:6px 12px;font-size:17px;font-weight:600;color:#5A6476}
+.tag.g{background:#E3F5EE;color:#12805C}.tag.b{background:#E8F0FE;color:#1667E8}.tag.a{background:#FFF4D6;color:#9A6700}
+.card .ago{color:#8A93A3;font-size:16px;margin-top:10px}
+.bm{position:absolute;right:20px;top:20px;width:28px;height:34px}
+.nav{position:absolute;bottom:0;left:0;right:0;height:96px;background:#fff;border-top:1px solid #E4E7EC;display:flex;justify-content:space-around;align-items:center;font-size:16px;color:#8A93A3;font-weight:600}
+.nav div{text-align:center}.nav .on{color:#1667E8}
+.nav i{display:block;width:30px;height:30px;margin:0 auto 4px;border-radius:8px;background:currentColor;opacity:.85}
+.btn{background:#1667E8;color:#fff;font-weight:700;text-align:center;border-radius:16px;padding:20px;font-size:23px}
+.person{position:absolute}
+.badge{position:absolute;background:#fff;border-radius:26px;box-shadow:0 20px 50px rgba(5,20,60,.3);padding:22px 28px;display:flex;align-items:center;gap:18px;font-weight:700;font-size:28px;color:#141A26}
+.badge .dot{width:62px;height:62px;border-radius:50%;background:#12805C;display:flex;align-items:center;justify-content:center;color:#fff;font-size:36px}
+.badge small{display:block;font-weight:500;font-size:21px;color:#5A6476;margin-top:4px}
+.conf{position:absolute;border-radius:4px}
+</style></head><body><div id="root"></div>
+<script>
+// ---------- illustrated person (bust) ----------
+function person({skin='#C68E6B',hair='#1d1410',style='short',top='#12805C',pose='cheer',hold='paper',w=440,beard=false,glasses=false}){
+ const dk='rgba(0,0,0,.12)';
+ let s=`<svg width="${w}" viewBox="0 0 440 560" xmlns="http://www.w3.org/2000/svg">`;
+ // back hair / hijab
+ if(style==='long') s+=`<path d="M140 150 Q130 300 150 360 L290 360 Q310 300 300 150 Z" fill="${hair}"/>`;
+ if(style==='hijab') s+=`<path d="M120 170 Q120 70 220 66 Q320 70 320 170 L330 330 Q330 380 300 390 L140 390 Q110 380 110 330 Z" fill="${hair}"/>`;
+ // body
+ s+=`<path d="M60 560 Q60 400 150 372 L290 372 Q380 400 380 560 Z" fill="${top}"/>`;
+ if(style!=='hijab') s+=`<path d="M190 340 L250 340 L250 382 Q220 400 190 382 Z" fill="${skin}"/><path d="M190 372 Q220 410 250 372" fill="none" stroke="${dk}" stroke-width="8"/>`;
+ else s+=`<path d="M150 372 Q220 420 290 372 L290 380 Q220 440 150 380Z" fill="${hair}"/>`;
+ // arms
+ if(pose==='cheer'){
+  s+=`<path d="M335 420 Q380 300 395 200" stroke="${top}" stroke-width="58" stroke-linecap="round" fill="none"/>`;
+  s+=`<circle cx="398" cy="180" r="32" fill="${skin}"/>`;
+  if(hold==='paper') s+=`<g transform="rotate(12 398 120)"><rect x="350" y="40" width="110" height="140" rx="8" fill="#fff" stroke="#E4E7EC" stroke-width="3"/><rect x="366" y="62" width="60" height="10" rx="5" fill="#1667E8"/><rect x="366" y="86" width="78" height="7" rx="3" fill="#D0D5DD"/><rect x="366" y="102" width="70" height="7" rx="3" fill="#D0D5DD"/><rect x="366" y="118" width="74" height="7" rx="3" fill="#D0D5DD"/><circle cx="430" cy="152" r="14" fill="#12805C"/><path d="M423 152l5 5 9-10" stroke="#fff" stroke-width="4" fill="none"/></g><circle cx="398" cy="178" r="30" fill="${skin}"/>`;
+  s+=`<path d="M105 420 Q70 470 80 560" stroke="${top}" stroke-width="58" stroke-linecap="round" fill="none"/>`;
+ } else if(pose==='phone'){
+  s+=`<path d="M330 430 Q360 380 300 330" stroke="${top}" stroke-width="56" stroke-linecap="round" fill="none"/>`;
+  s+=`<rect x="250" y="250" width="66" height="116" rx="12" fill="#0d1420" transform="rotate(-12 283 308)"/><rect x="258" y="262" width="50" height="90" rx="6" fill="#1667E8" transform="rotate(-12 283 308)"/>`;
+  s+=`<circle cx="292" cy="340" r="28" fill="${skin}"/>`;
+ }
+ // head
+ s+=`<ellipse cx="220" cy="230" rx="84" ry="100" fill="${skin}"/>`;
+ s+=`<ellipse cx="136" cy="240" rx="14" ry="22" fill="${skin}"/><ellipse cx="304" cy="240" rx="14" ry="22" fill="${skin}"/>`;
+ // hair front
+ if(style==='short') s+=`<path d="M134 220 Q126 120 220 116 Q316 118 308 220 Q300 170 260 160 Q200 175 150 170 Q138 190 134 220Z" fill="${hair}"/>`;
+ if(style==='curly') s+=`<path d="M130 225 Q110 110 220 108 Q330 110 310 225 Q300 160 220 158 Q150 160 130 225Z" fill="${hair}"/>`+[150,180,210,240,270,295].map(x=>`<circle cx="${x}" cy="${130+Math.abs(x-220)/5}" r="26" fill="${hair}"/>`).join('');
+ if(style==='long') s+=`<path d="M132 250 Q120 118 222 116 Q320 120 308 250 Q300 170 250 160 Q200 190 150 180 Q138 210 132 250Z" fill="${hair}"/>`;
+ if(style==='hijab') s+=`<path d="M128 240 Q128 112 220 108 Q312 112 312 240 Q306 158 220 150 Q134 158 128 240Z" fill="${hair}"/>`;
+ if(style==='hijab'){s=s.replace(/<ellipse cx="136"[^>]*\/><ellipse cx="304"[^>]*\/>/,'');}
+ // face
+ s+=`<ellipse cx="190" cy="235" rx="8" ry="10" fill="#1d1410"/><ellipse cx="250" cy="235" rx="8" ry="10" fill="#1d1410"/>`;
+ s+=`<path d="M172 212 Q190 202 206 210" stroke="${hair==='#f3f3f3'?'#333':hair}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M234 210 Q250 202 268 212" stroke="${hair}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+ if(glasses) s+=`<g fill="none" stroke="#1d1410" stroke-width="5"><circle cx="190" cy="236" r="24"/><circle cx="250" cy="236" r="24"/><path d="M214 236h12"/></g>`;
+ s+=`<path d="M218 250 Q212 270 222 274" stroke="${dk}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+ if(beard) s+=`<path d="M146 250 Q150 336 220 338 Q290 336 294 250 Q284 300 220 302 Q156 300 146 250Z" fill="${hair}"/>`;
+ s+=`<path d="M186 290 Q220 326 254 290 Q220 302 186 290Z" fill="#fff" stroke="#8a3b2a" stroke-width="4" stroke-linejoin="round"/>`;
+ s+=`<ellipse cx="166" cy="276" rx="16" ry="9" fill="#ff7b7b" opacity=".3"/><ellipse cx="274" cy="276" rx="16" ry="9" fill="#ff7b7b" opacity=".3"/>`;
+ return s+'</svg>';
+}
+function confetti(n,seed){let r=seed,o='';const rnd=()=>(r=(r*9301+49297)%233280)/233280;const cs=['#FFC83D','#12805C','#FF6B6B','#fff','#7FB2FF'];for(let i=0;i<n;i++){o+=`<div class="conf" style="left:${rnd()*1080}px;top:${520+rnd()*500}px;width:${10+rnd()*14}px;height:${18+rnd()*18}px;background:${cs[i%5]};transform:rotate(${rnd()*180}deg);opacity:.9"></div>`}return o}
+const SB='<div class="sb"><span>9:41</span><span>▂▄▆ ▮</span></div>';
+const BM='<svg class="bm" viewBox="0 0 24 30"><path d="M3 2h18v26l-9-6-9 6z" fill="none" stroke="#8A93A3" stroke-width="2.5"/></svg>';
+const BMF='<svg class="bm" viewBox="0 0 24 30"><path d="M3 2h18v26l-9-6-9 6z" fill="#1667E8"/></svg>';
+const NAV=(on)=>`<div class="nav">${['Home','Saved','Applied','Profile'].map(n=>`<div class="${n===on?'on':''}"><i></i>${n}</div>`).join('')}</div>`;
+const card=(t,c,tags,ago,bm=BM)=>`<div class="card">${bm}<div class="t">${t}</div><div class="c">${c}</div><div class="tags">${tags}</div><div class="ago">${ago}</div></div>`;
+const T=(x,k='')=>`<span class="tag ${k}">${x}</span>`;
+const home=`<div class="scr">${SB}<div class="bar"><div class="brand"><img src="logo.png">Karachi Jobs</div><div class="search">🔍 Job title, company or keyword</div></div>
+<div class="chips"><span class="chip on">All</span><span class="chip">Full-time</span><span class="chip">Government</span><span class="chip">Remote</span></div>
+${card('Sales Executive','Al-Habib Traders · Saddar, Karachi',T('Full-time','b')+T('Rs 45,000 – 60,000','g'),'2 hours ago')}
+${card('Junior Accountant','Clifton Textiles · Clifton',T('Full-time','b')+T('1–2 years'),'5 hours ago')}
+${card('Staff Nurse (BPS-16)','Health Department Sindh',T('Government','a')+T('Apply by 30 Dec'),'Today')}
+${card('Customer Support Agent','Gulshan Call Center · Gulshan-e-Iqbal',T('Night shift','b')+T('Fresh OK','g'),'Yesterday')}
+${NAV('Home')}</div>`;
+const detail=`<div class="scr">${SB}<div style="background:#fff;padding:22px 28px 26px;border-bottom:1px solid #E4E7EC">
+<div style="color:#1667E8;font-weight:600;font-size:20px">← Back</div>
+<div style="display:flex;gap:18px;align-items:center;margin-top:22px"><div style="width:76px;height:76px;border-radius:18px;background:#0E7C86;color:#fff;font-weight:800;font-size:34px;display:flex;align-items:center;justify-content:center">C</div><div><div style="font-weight:800;font-size:30px">Junior Accountant</div><div style="color:#5A6476;font-size:20px;margin-top:4px">Clifton Textiles · Clifton, Karachi</div></div></div>
+<div class="tags" style="margin-top:20px">${T('Full-time','b')+T('Rs 55,000 / month','g')+T('1–2 years')}</div></div>
+<div style="padding:24px 28px;font-size:20px;line-height:1.5;color:#5A6476"><div style="font-weight:700;font-size:24px;color:#141A26;margin-bottom:10px">Job description</div>
+Maintain daily ledgers, prepare invoices and help with monthly closing. B.Com or ACCA part-qualified preferred.<br><br>
+<div style="font-weight:700;font-size:24px;color:#141A26;margin-bottom:10px">Requirements</div>• Good with Excel<br>• Basic knowledge of tax<br>• Based in Karachi</div>
+<div style="position:absolute;left:24px;right:24px;bottom:30px;display:flex;gap:14px"><div style="width:80px;border:2px solid #E4E7EC;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center"><svg width="26" height="32" viewBox="0 0 24 30"><path d="M3 2h18v26l-9-6-9 6z" fill="#1667E8"/></svg></div><div class="btn" style="flex:1">Apply now</div></div></div>`;
+const applied=`<div class="scr">${SB}<div class="bar"><div style="font-weight:800;font-size:30px;color:#0B2A63">Applied jobs</div><div style="color:#5A6476;font-size:19px;margin-top:6px">Track every application in one place</div></div><div style="height:16px"></div>
+${card('Junior Accountant','Clifton Textiles · Clifton',T('✓ Application sent','g'),'Applied today','')}
+${card('Data Entry Operator','Bahria Logistics · Korangi',T('✓ Application sent','g'),'Applied 2 days ago','')}
+${card('Teacher (Mathematics)','The City Academy · North Nazimabad',T('✓ Application sent','g'),'Applied 4 days ago','')}
+${card('Office Assistant','Sea View Builders · DHA',T('✓ Application sent','g'),'Applied last week','')}
+${NAV('Applied')}</div>`;
+const post=`<div class="scr">${SB}<div class="bar"><div style="font-weight:800;font-size:30px;color:#0B2A63">Post a job</div><div style="color:#5A6476;font-size:19px;margin-top:6px">Goes live right away</div></div>
+<div style="padding:22px 26px;font-size:19px">${[['Job title','Graphic Designer'],['Company','Pixel Studio'],['Area','Shahrah-e-Faisal, Karachi'],['Salary','Rs 70,000 – 90,000']].map(([l,v])=>`<div style="color:#5A6476;font-weight:600;margin:0 0 8px">${l}</div><div style="background:#fff;border:2px solid #E4E7EC;border-radius:14px;padding:16px;font-size:21px;margin-bottom:18px;color:#141A26">${v}</div>`).join('')}
+<div style="color:#5A6476;font-weight:600;margin-bottom:10px">Job type</div><div style="display:flex;gap:10px;margin-bottom:24px"><span class="chip on">Full-time</span><span class="chip">Part-time</span><span class="chip">Remote</span></div>
+<div style="color:#5A6476;font-weight:600;margin-bottom:8px">Description</div><div style="background:#fff;border:2px solid #E4E7EC;border-radius:14px;padding:16px;height:120px;color:#141A26;line-height:1.4">Design social media posts and brand material. Portfolio required.</div></div>
+<div style="position:absolute;left:24px;right:24px;bottom:30px"><div class="btn">Publish job</div></div></div>`;
+
+const G=(n,side,h,off)=>`<img class="girl" src="girl${n}.png" style="position:absolute;bottom:0;${side}:${off}px;height:${h}px;filter:drop-shadow(0 30px 40px rgba(5,20,60,.35))">`;
+const PH=(x,inner)=>`<div class="phone" style="left:${x}px">${inner}</div>`;
+const slides={
+ s1:`<div class="slide">${confetti(22,7)}<div class="head"><span class="kick">KARACHI JOBS</span><h1>New Karachi jobs every day</h1><div class="sub">Private and government jobs, all in one app</div></div>
+  ${PH(470,home)}${G(1,'left',1180,-150)}
+  <div class="badge" style="left:40px;top:1180px"><div class="dot">✓</div><div>Hired!<small>Junior Accountant</small></div></div></div>`,
+ s2:`<div class="slide light"><div class="head"><span class="kick">APPLY FAST</span><h1>Apply in one tap</h1><div class="sub">Upload your CV once and apply to any job</div></div>
+  ${PH(40,detail)}${G(2,'right',1160,-110)}
+  <div class="badge" style="right:40px;top:1220px"><div class="dot" style="background:#1667E8">✈</div><div>Application sent<small>Junior Accountant</small></div></div></div>`,
+ s3:`<div class="slide">${confetti(26,3)}<div class="head"><span class="kick">GET HIRED</span><h1>Track every application</h1><div class="sub">See where you applied and get hired faster</div></div>
+  ${PH(470,applied)}${G(3,'left',1240,-40)}
+  <div class="badge" style="left:40px;top:1160px"><div class="dot">🎉</div><div>Offer received!<small>Teacher · North Nazimabad</small></div></div></div>`,
+ s4:`<div class="slide light"><div class="head"><span class="kick">FOR COMPANIES</span><h1>Hire in Karachi, fast</h1><div class="sub">Post a job in minutes and get applications</div></div>
+  ${PH(40,post)}${G(4,'right',1120,-40)}
+  <div class="badge" style="right:40px;top:1240px"><div class="dot" style="background:#1667E8">👥</div><div>12 applicants<small>Graphic Designer</small></div></div></div>`};
+const k=location.hash.slice(1)||'s1';document.getElementById('root').innerHTML=slides[k];
+</script></body></html>
