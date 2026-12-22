@@ -15,8 +15,9 @@ android {
         applicationId = "com.syedtechdevelopers.karachijobs"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-7604050653942088~8709762787"
 
         buildConfigField("String", "SUPABASE_URL", "\"${prop("supabaseUrl")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${prop("supabaseKey")}\"")
@@ -45,6 +46,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
