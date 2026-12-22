@@ -15,10 +15,10 @@
         android:theme="@style/Theme.KarachiJobs"
         tools:targetApi="36">
 
-        <!-- Google TEST app ID. Do not switch to the real ID until the owner says so. -->
+        <!-- AdMob app ID: real in release, Google's test ID in debug (see build.gradle.kts). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${admobAppId}" />
         <meta-data
             android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
             android:value="true" />

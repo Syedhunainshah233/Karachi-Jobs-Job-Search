@@ -223,6 +223,10 @@ fun JobDetailScreen(
                         Spacer(Modifier.height(KJ.s12))
                         StatusBanner(j.status)
                     }
+                    if (j.jobType.equals("Government", ignoreCase = true)) {
+                        Spacer(Modifier.height(KJ.s12))
+                        GovernmentDisclaimer(j.applyLink)
+                    }
                     Spacer(Modifier.height(KJ.s24))
                     Text("Job description", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(KJ.s8))
@@ -516,6 +520,39 @@ private fun ReportSheet(jobId: Long, onDismiss: () -> Unit, onDone: () -> Unit) 
                 color = KJ.Text3,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+
+/**
+ * Play Misleading Claims policy: government listings must show their official source
+ * and say plainly that the app is not a government entity.
+ */
+@Composable
+private fun GovernmentDisclaimer(sourceUrl: String?) {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(KJ.AmberSoft, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .padding(KJ.s12),
+    ) {
+        Text(
+            "Karachi Jobs is a private app. It is not a government app and does not represent any government entity. Always check details and apply on the official website.",
+            style = MaterialTheme.typography.bodySmall,
+            color = KJ.Amber,
+        )
+        val link = sourceUrl?.takeIf { it.startsWith("http") }
+        if (link != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Original advertisement: $link",
+                style = MaterialTheme.typography.bodySmall,
+                color = KJ.Brand,
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier.clickable { runCatching { uri.openUri(link) } },
             )
         }
     }
